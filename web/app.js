@@ -62,7 +62,7 @@ let term, lab, curQuiz = null, curKey = "";
 
 function render() {
   const r = route();
-  document.querySelectorAll("#top button").forEach((b) => b.classList.toggle("on", b.dataset.v === (r.v || "lib")));
+  document.querySelectorAll("#drawer [data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === (r.v || "lib")));
   if (r.v === "term") { term = term || createTerminal(); app.replaceChildren(term.el); return; }
   if (r.v === "lab") { lab = lab || createLab(); app.replaceChildren(lab.el); return; }
   const b = books.find((x) => x.id === r.b);
@@ -132,7 +132,6 @@ app.addEventListener("click", (e) => {
   }
 });
 
-$("#top").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) location.hash = b.dataset.v === "lib" ? "" : "v=" + b.dataset.v; });
 $("#agree").onchange = (e) => ($("#accept").disabled = !e.target.checked);
 $("#accept").onclick = () => { S.accepted = true; save(); $("#waiver").remove(); };
 if (S.accepted) $("#waiver").remove();
@@ -170,6 +169,7 @@ drawer.addEventListener("click", async (e) => {
   const m = e.target.closest("[data-m]")?.dataset.m; if (!m) return;
   if (m === "fup" || m === "fdn") { S.fs = Math.min(130, Math.max(85, (S.fs || 100) + (m === "fup" ? 8 : -8))); applyLook(); save(); return; }
   drawer.hidden = true;
+  if (m === "nav") { const v = e.target.closest("[data-v]").dataset.v; location.hash = v === "lib" ? "" : "v=" + v; return; }
   if (m === "theme") { S.theme = ((S.theme || 0) + 1) % THEMES.length; applyLook(); save(); toast("Theme changed"); }
   if (m === "update") checkUpdates(true);
   if (m === "install" && installEv) { installEv.prompt(); installEv = null; }
