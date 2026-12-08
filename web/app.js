@@ -1,6 +1,9 @@
 import { curriculum } from "./data/lessons.js";
 import { extra } from "./data/extra.js";
 import { createTerminal } from "./terminal.js";
+import { more } from "./data/more.js";
+import { createLab } from "./codelab.js";
+import { isApk, checkApk, watchWeb, buildInfo } from "./update.js";
 
 const $ = (s) => document.querySelector(s);
 const app = $("#app");
@@ -20,13 +23,13 @@ const books = [
     id: slug(d), icon: ICONS[i % ICONS.length], title: d, desc: "Cybersecurity track: defensive, authorized and lab-based.",
     ch: curriculum.lessons.filter((x) => x.domain === d).map((x) => ({ kind: "L", title: x.title, level: x.level, n: 7, x })),
   })),
-  ...extra.map((b) => ({ id: b.id, icon: b.icon, title: b.title, desc: b.desc, ch: b.chapters.map((c) => ({ kind: "E", title: c[0], level: c[1], n: 4, c })) })),
+  ...[...extra, ...more].map((b) => ({ id: b.id, icon: b.icon, title: b.title, desc: b.desc, ch: b.chapters.map((c) => ({ kind: "E", title: c[0], level: c[1], n: 4, c, lang: c[6] ?? b.lang })) })),
 ];
 const totalCh = books.reduce((a, b) => a + b.ch.length, 0);
 const totalPg = books.reduce((a, b) => a + b.ch.reduce((s, c) => s + c.n, 0), 0);
 
 const ul = (a) => `<ul>${a.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
-const code = (t) => `<pre class="code">${esc(t)}</pre><button class="ghost" data-act="try" data-cmd="${esc(t.split("\n")[0])}">▶ Copy first line to Terminal</button>`;
+const code = (t, lang) => `<pre class="code">${esc(t)}</pre>` + (lang === "none" ? "" : lang ? `<button data-act="lab" data-lang="${lang}" data-code="${esc(t)}">▶ Run in Code Lab</button>` : `<button class="ghost" data-act="try" data-cmd="${esc(t.split("\n")[0])}">▶ Copy first line to Terminal</button>`);
 const quiz = (qs) => qs.map((a, i) => `<div class="quiz"><p><b>${i + 1}. ${esc(a.question)}</b></p>${a.choices.map((c, j) => `<label><input type="radio" name="q${i}" value="${j}"> ${esc(c)}</label>`).join("")}<p class="fb" id="fb${i}"></p></div>`).join("") + `<button data-act="grade">Grade answers</button><p id="result" class="res"></p>`;
 
 function pagesOf(ch) {
@@ -46,7 +49,7 @@ function pagesOf(ch) {
   const q = [{ question: qz[0], choices: qz[1], answer: qz[2], explanation: qz[3] }];
   return [
     { t: "Overview", h: `<p class="muted">${esc(level)}</p><p>${esc(explain)}</p>` },
-    { t: "Example", h: code(ex) },
+    { t: "Example", h: code(ex, ch.lang) },
     { t: "Practice", h: `<p>${esc(practice)}</p><button data-act="try" data-cmd="help">Open Terminal</button>` },
     { t: "Knowledge check", q, h: quiz(q) },
   ];
@@ -55,12 +58,13 @@ function pagesOf(ch) {
 // ---------- Routing ----------
 const route = () => { const p = new URLSearchParams(location.hash.slice(1)); return { v: p.get("v") || "", b: p.get("b"), c: +p.get("c") || 0, p: +p.get("p") || 0 }; };
 const href = (b, c, p) => `#b=${b}&c=${c}&p=${p}`;
-let term, curQuiz = null, curKey = "";
+let term, lab, curQuiz = null, curKey = "";
 
 function render() {
   const r = route();
-  document.querySelectorAll("#top button").forEach((b) => b.classList.toggle("on", b.dataset.v === (r.v === "term" ? "term" : "lib")));
+  document.querySelectorAll("#top button").forEach((b) => b.classList.toggle("on", b.dataset.v === (r.v || "lib")));
   if (r.v === "term") { term = term || createTerminal(); app.replaceChildren(term.el); return; }
+  if (r.v === "lab") { lab = lab || createLab(); app.replaceChildren(lab.el); return; }
   const b = books.find((x) => x.id === r.b);
   b ? reader(b, r) : library();
 }
@@ -111,6 +115,7 @@ app.addEventListener("click", (e) => {
   const a = t.dataset.act;
   if (a === "toc") $("#toc").classList.toggle("open");
   if (a === "done") { S.done[curKey] = true; save(); t.textContent = "Completed ✓"; }
+  if (a === "lab") { lab = lab || createLab(); lab.load(t.dataset.lang, t.dataset.code); location.hash = "v=lab"; }
   if (a === "try") { term = term || createTerminal(); location.hash = "v=term"; term.setInput(t.dataset.cmd); }
   if (a === "grade" && curQuiz) {
     let score = 0;
@@ -127,9 +132,52 @@ app.addEventListener("click", (e) => {
   }
 });
 
-$("#top").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) location.hash = b.dataset.v === "term" ? "v=term" : ""; });
+$("#top").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) location.hash = b.dataset.v === "lib" ? "" : "v=" + b.dataset.v; });
 $("#agree").onchange = (e) => ($("#accept").disabled = !e.target.checked);
 $("#accept").onclick = () => { S.accepted = true; save(); $("#waiver").remove(); };
 if (S.accepted) $("#waiver").remove();
 window.addEventListener("hashchange", render);
+
+// ---------- Menu, theme, updates ----------
+const THEMES = [["#6cffb2", "#4de6e6"], ["#6cb8ff", "#9d8cff"], ["#ffb86c", "#ff6c8a"], ["#c792ff", "#6cffe0"]];
+const applyLook = () => { const t = THEMES[S.theme || 0]; document.documentElement.style.setProperty("--green", t[0]); document.documentElement.style.setProperty("--cyan", t[1]); document.documentElement.style.fontSize = (S.fs || 100) + "%"; };
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.id); toast.id = setTimeout(() => (t.hidden = true), 3200); };
+function ask(title, body, ok, onOk) {
+  const d = document.createElement("div"); d.className = "overlay";
+  d.innerHTML = `<div class="modal"><h2>${esc(title)}</h2><p>${esc(body)}</p><button id="mok">${esc(ok)}</button> <button class="ghost" id="mno">Later</button></div>`;
+  d.querySelector("#mok").onclick = () => { d.remove(); onOk(); }; d.querySelector("#mno").onclick = () => d.remove();
+  document.body.append(d);
+}
+const webReady = watchWeb((apply) => ask("Update available", "A new version of the academy is ready. Update now?", "Update now", apply));
+async function checkUpdates(manual) {
+  try {
+    if (isApk()) {
+      const r = await checkApk();
+      if (r.state === "new") ask("Update available", `Build ${r.latest} is ready (you have build ${r.build}). Download it and install over the current app; your progress is kept.`, "Download", () => { location.href = r.url; });
+      else if (manual) toast(r.state === "local" ? "Local build: not linked to GitHub updates." : `You're up to date (build ${r.build}).`);
+    } else if (manual) {
+      const reg = await webReady;
+      if (reg) { await reg.update(); toast("Checked. You'll be asked if an update exists."); } else toast("Updates apply automatically when you're online.");
+    }
+  } catch (e) { if (manual) toast("Could not check: " + e.message); }
+}
+let installEv = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEv = e; document.querySelector('[data-m="install"]').hidden = false; });
+const drawer = $("#drawer");
+$("#menuBtn").onclick = () => (drawer.hidden = false);
+$(".dr-bg").onclick = () => (drawer.hidden = true);
+drawer.addEventListener("click", async (e) => {
+  const m = e.target.closest("[data-m]")?.dataset.m; if (!m) return;
+  if (m === "fup" || m === "fdn") { S.fs = Math.min(130, Math.max(85, (S.fs || 100) + (m === "fup" ? 8 : -8))); applyLook(); save(); return; }
+  drawer.hidden = true;
+  if (m === "theme") { S.theme = ((S.theme || 0) + 1) % THEMES.length; applyLook(); save(); toast("Theme changed"); }
+  if (m === "update") checkUpdates(true);
+  if (m === "install" && installEv) { installEv.prompt(); installEv = null; }
+  if (m === "share") { const u = isApk() ? "https://github.com" : location.href; if (navigator.share) navigator.share({ title: "Melalf Cyber Academy", url: u }).catch(() => {}); else toast("Copy the page link to share."); }
+  if (m === "reset" && confirm("Clear all progress and quiz scores?")) { S.done = {}; S.scores = []; S.pos = null; save(); render(); toast("Progress cleared"); }
+  if (m === "about") { const i = await buildInfo(); toast(`Melalf Academy v5 · build ${i.build || "local"} · ${isApk() ? "Android app" : "web"}`); }
+});
+applyLook();
 render();
+checkUpdates(false);
+const splash = $("#splash"); setTimeout(() => { splash.classList.add("out"); setTimeout(() => splash.remove(), 450); }, 900);

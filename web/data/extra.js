@@ -16,7 +16,7 @@ export const extra = [
     ],
   },
   {
-    id: "kotlin", icon: "🟣", title: "Kotlin Programming", desc: "From first variable to coroutines and Android: clear, modern Kotlin.",
+    id: "kotlin", lang: "kotlin", icon: "🟣", title: "Kotlin Programming", desc: "From first variable to coroutines and Android: clear, modern Kotlin.",
     chapters: [
       ["Hello Kotlin: variables and types", "Foundational", "Kotlin is statically typed with type inference. Use val for values that never change and var for ones that do. Prefer val by default; it prevents accidental changes.", "fun main() {\n    val name = \"Melalf\"\n    var score = 0\n    score += 10\n    println(\"$name has $score points\")\n}", "Run this at play.kotlinlang.org and change the values.", ["Which keyword declares a read-only variable?", ["val", "var", "let"], 0, "val cannot be reassigned."]],
       ["Null safety", "Foundational", "Kotlin makes nullability part of the type. String cannot be null, String? can. Use ?. to call safely, ?: to give a default, and avoid !! because it throws if the value is null.", "val email: String? = null\nprintln(email?.length)\nprintln(email ?: \"no email\")", "Make a nullable String and print its length safely.", ["What does ?: do?", ["Gives a default when null", "Throws an error", "Declares a type"], 0, "The Elvis operator returns the right side when the left is null."]],

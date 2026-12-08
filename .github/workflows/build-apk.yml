@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp build number
+        run: |
+          echo '{"build":${{ github.run_number }},"repo":"${{ github.repository }}"}' > web/build.json
+          sed -i "s/__BUILD__/${{ github.run_number }}/" web/sw.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,3 +30,29 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Melalf Academy build ${{ github.run_number }}
           files: Melalf-Academy.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melalf-apk
+          path: Melalf-Academy.apk
+  pages:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp build number
+        run: |
+          echo '{"build":${{ github.run_number }},"repo":"${{ github.repository }}"}' > web/build.json
+          sed -i "s/__BUILD__/${{ github.run_number }}/" web/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: d
+        uses: actions/deploy-pages@v4

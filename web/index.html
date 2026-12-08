@@ -1,7 +1,19 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07110f"><title>Melalf Cyber Academy</title><link rel="stylesheet" href="style.css"></head>
-<body><header><a class="brand" href="#">MELALF<span> / ACADEMY</span></a><nav id="top"><button data-v="lib" class="on">Library</button><button data-v="term">Terminal</button></nav></header>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07110f"><meta name="description" content="Cybersecurity, programming and database books with a terminal and code lab.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Melalf">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Melalf Cyber Academy</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="splash"><img src="icon.svg" alt=""><b>MELALF <span>ACADEMY</span></b><div class="load"><i></i></div></div>
+<header><a class="brand" href="#"><img src="icon.svg" alt="">MELALF<span> ACADEMY</span></a><button id="menuBtn" class="ghost" aria-label="Menu">☰</button></header>
 <main id="app"></main>
+<nav id="top"><button data-v="lib">📚<small>Library</small></button><button data-v="term">⌨️<small>Terminal</small></button><button data-v="lab">🧪<small>Code Lab</small></button></nav>
+<aside id="drawer" hidden><div class="dr-bg"></div><div class="dr"><h3>Menu</h3>
+<button data-m="update">🔄 Check for updates</button><button data-m="install" hidden>📲 Install app</button><button data-m="theme">🎨 Change theme color</button>
+<div class="row"><span>🔠 Text size</span><span><button class="ghost" data-m="fdn">A−</button> <button class="ghost" data-m="fup">A+</button></span></div>
+<button data-m="share">📤 Share app</button><button data-m="reset">🧹 Reset my progress</button><button data-m="about">ℹ️ About</button></div></aside>
+<div id="toast" hidden></div>
 <div id="waiver" class="overlay"><div class="modal"><p class="eyebrow">REQUIRED FIRST-RUN NOTICE</p><h2>Responsible use agreement</h2><p>Melalf Cyber Academy is for education, authorized testing and defensive hardening only. You agree to use the material lawfully, respect privacy, obtain written permission and practice only in isolated labs or systems you own. The creators do not authorize misuse.</p><label><input type="checkbox" id="agree"> I have read and agree to use this academy responsibly.</label><button id="accept" disabled>Enter Academy</button></div></div>
 <script type="module" src="app.js"></script></body></html>
